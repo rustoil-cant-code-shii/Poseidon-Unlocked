@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# SQLite databases
+server/data/*.db
+server/data/*.db-shm
+server/data/*.db-wal
+
+# Temporary files
+.DS_Store
+*.tmp
