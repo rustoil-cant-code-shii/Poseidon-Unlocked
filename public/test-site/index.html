@@ -1,0 +1,140 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Poseidon Local Test Site</title>
+    <style>
+        :root { color-scheme: dark; font-family: Inter, system-ui, sans-serif; }
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 32px;
+            color: #edf5fc;
+            background: radial-gradient(circle at top, #12334a, #08111d 65%);
+        }
+
+        main {
+            width: min(720px, 100%);
+            padding: 36px;
+            border: 1px solid #29445b;
+            border-radius: 22px;
+            background: #101e2d;
+            box-shadow: 0 24px 80px #0008;
+        }
+
+        .tag {
+            color: #53d7f4;
+            font-size: 12px;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+        }
+
+        h1 { margin: 12px 0; font-size: clamp(30px, 6vw, 48px); }
+        p { color: #a8bacb; line-height: 1.65; }
+
+        .panel {
+            margin-top: 26px;
+            padding: 22px;
+            border-radius: 14px;
+            background: #172a3d;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid #36536b;
+            border-radius: 9px;
+            background: #0b1724;
+            color: white;
+            font: inherit;
+        }
+
+        button {
+            margin-top: 12px;
+            padding: 12px 18px;
+            border: 0;
+            border-radius: 9px;
+            background: #27b8df;
+            color: #06131c;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        #result {
+            min-height: 28px;
+            margin-top: 14px;
+            color: #69e0bd;
+        }
+
+        .count {
+            color: #53d7f4;
+            font-size: 28px;
+            font-weight: 700;
+        }
+    </style>
+</head>
+
+<body>
+<main>
+    <div class="tag">Poseidon Unlocked · Engine test</div>
+
+    <h1>The local browser works.</h1>
+
+    <p>
+        This page is hosted by your own Poseidon server. It lets us test
+        page rendering, keyboard input, mouse input, and navigation.
+    </p>
+
+    <section class="panel">
+        <p>Type something into this field:</p>
+
+        <form id="testForm">
+            <input
+                id="message"
+                type="text"
+                placeholder="Type a test message..."
+            >
+
+            <button id="send" type="submit">Submit test</button>
+        </form>
+
+        <div id="result" aria-live="polite">Waiting for input…</div>
+    </section>
+
+    <section class="panel">
+        <p>Mouse interaction counter</p>
+        <div class="count" id="count">0 clicks</div>
+        <button id="countButton" type="button">Click me</button>
+    </section>
+</main>
+
+<script>
+    let clicks = 0;
+
+    document.querySelector("#testForm").addEventListener("submit", event => {
+        event.preventDefault();
+
+        const value = document.querySelector("#message").value.trim();
+
+        document.querySelector("#result").textContent =
+            value
+                ? `Poseidon received: ${value}`
+                : "Type something first.";
+    });
+
+    document.querySelector("#countButton").addEventListener("click", () => {
+        clicks++;
+
+        document.querySelector("#count").textContent =
+            `${clicks} click${clicks === 1 ? "" : "s"}`;
+    });
+</script>
+</body>
+</html>

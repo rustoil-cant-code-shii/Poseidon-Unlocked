@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b1220">
+    <title>Poseidon Unlocked</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar" id="sidebar">
+        <div class="brand">
+            <div class="brand-icon">P</div>
+            <div class="brand-text"><h2>POSEIDON</h2><span>UNLOCKED</span></div>
+        </div>
+        <div class="nav-label">WORKSPACE</div>
+        <nav>
+            <button class="nav-item active" data-page="dashboard"><span>⌂</span> Dashboard</button>
+            <button class="nav-item" data-page="browser"><span>▣</span> Browser</button>
+            <button class="nav-item" data-page="games"><span>♧</span> Games</button>
+            <button class="nav-item" data-page="bookmarks"><span>☆</span> Bookmarks</button>
+        </nav>
+        <div class="nav-label secondary-label">PREFERENCES</div>
+        <nav><button class="nav-item" data-page="settings"><span>⚙</span> Settings</button></nav>
+        <div class="sidebar-footer">
+            <div class="status-dot"></div><span>POSEIDON ONLINE</span><small>v0.4.0</small>
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <button class="mobile-menu" id="menu-toggle" aria-label="Open menu">☰</button>
+            <div class="breadcrumb">Poseidon / <strong id="current-page">Dashboard</strong></div>
+            <div class="topbar-right"><span class="status-indicator"></span><span id="server-status">Checking server</span></div>
+        </header>
+
+        <div class="content">
+            <section class="page active" id="dashboard">
+                <div class="welcome">
+                    <div>
+                        <span class="eyebrow">YOUR WEB WORKSPACE</span>
+                        <h1>Explore <span>freely.</span></h1>
+                        <p>Your digital workspace, all in one place.</p>
+                    </div>
+                    <div class="welcome-decoration">🌊</div>
+                </div>
+                <form class="search-box" id="dashboard-search">
+                    <span class="search-icon">⌕</span>
+                    <input type="text" id="main-search" placeholder="Search the web or enter a website..." autocomplete="off" required>
+                    <button type="submit">Go →</button>
+                </form>
+                <div class="section-heading"><div><h2>Quick access</h2><p>Your favorite destinations.</p></div></div>
+                <div class="quick-grid">
+                    <a class="quick-card" href="https://www.google.com" data-open-in-poseidon><div class="quick-icon google">G</div><h3>Google</h3><p>Search the web</p></a>
+                    <a class="quick-card" href="https://duckduckgo.com" data-open-in-poseidon><div class="quick-icon wiki">D</div><h3>DuckDuckGo</h3><p>Private search</p></a>
+                    <a class="quick-card" href="https://www.wikipedia.org" data-open-in-poseidon><div class="quick-icon wiki">W</div><h3>Wikipedia</h3><p>Explore knowledge</p></a>
+                    <a class="quick-card" href="https://www.khanacademy.org" data-open-in-poseidon><div class="quick-icon academy">K</div><h3>Khan Academy</h3><p>Learn something new</p></a>
+                </div>
+                <div class="section-heading games-heading">
+                    <div><h2>Games library</h2><p>Entertainment is on its way.</p></div>
+                    <button class="text-button" data-page="games">View all →</button>
+                </div>
+                <div class="coming-soon">
+                    <div class="coming-icon">🎮</div>
+                    <div><h3>Something is coming.</h3><p>The Poseidon games library is under development.</p></div>
+                    <span class="coming-badge">COMING SOON</span>
+                </div>
+            </section>
+
+            <section class="page" id="browser">
+                <div class="page-heading"><span class="eyebrow">WEB EXPERIENCE</span><h1>Browser</h1><p>One place for your web destinations, searches, and saved pages.</p></div>
+                <div class="browser-tabbar" id="browser-tabs" aria-label="Browser tabs"></div>
+                <div class="browser-toolbar">
+                    <button id="browser-back" title="Back" aria-label="Back" disabled>←</button>
+                    <button id="browser-forward" title="Forward" aria-label="Forward" disabled>→</button>
+                    <button id="browser-refresh" title="Refresh" aria-label="Refresh">↻</button>
+                    <button id="browser-home" title="Home" aria-label="Home">⌂</button>
+                    <form id="browser-form" class="browser-address">
+                        <span>⌕</span>
+                        <input id="browser-url" type="text" placeholder="Search or enter a website address..." autocomplete="off" required>
+                        <select id="search-engine" aria-label="Search engine" title="Search engine">
+                            <option value="google">Google</option><option value="duckduckgo">DuckDuckGo</option>
+                        </select>
+                        <button type="submit">Go</button>
+                    </form>
+                    <button id="browser-bookmark" title="Bookmark this page" aria-label="Bookmark this page">☆</button>
+                    <button id="browser-history-toggle" title="History" aria-label="History">◷</button>
+                    <button id="browser-external" title="Open current address in a new browser tab" aria-label="Open externally" disabled>↗</button>
+                </div>
+                <div class="browser-history-panel" id="browser-history-panel" hidden>
+                    <div class="history-panel-heading"><strong>Recent navigation</strong><button id="browser-history-close" type="button" aria-label="Close history">×</button></div>
+                    <div id="browser-history-list" class="history-list"></div>
+                </div>
+                <div class="browser-viewer" id="browser-viewer">
+                    <div class="browser-welcome" id="browser-welcome">
+                        <div class="browser-logo">P</div><h2>Welcome to Poseidon Browser.</h2>
+                        <p>Enter a website or search term above to get started.</p>
+                        <p class="browser-note">Some websites prohibit embedded viewing. You can open the current address in your regular browser.</p>
+                    </div>
+                    <div class="browser-error" id="browser-error" hidden>
+                        <h2>Can't display this page here?</h2>
+                        <p>Some websites block embedded viewing. This version cannot reliably detect every block.</p>
+                        <button id="browser-error-external" type="button">Open in regular browser ↗</button>
+                    </div>
+                    <div id="browser-frame-host" class="browser-frame-host"></div>
+                </div>
+                <p class="browser-disclaimer">Embedded website availability is controlled by each destination website and the browser's security policies.</p>
+            </section>
+
+            <section class="page" id="games">
+                <div class="page-heading"><span class="eyebrow">ENTERTAINMENT</span><h1>Games library</h1><p>Your browser gaming collection.</p></div>
+                <div class="empty-state"><div>🎮</div><h2>Coming soon.</h2><p>Games will be added in a future update.</p></div>
+            </section>
+
+            <section class="page" id="bookmarks">
+                <div class="page-heading"><span class="eyebrow">YOUR COLLECTION</span><h1>Bookmarks</h1><p>Your saved websites, stored by the Poseidon server.</p></div>
+                <div class="bookmark-list" id="bookmark-list" aria-live="polite"></div>
+                <button class="primary-button" id="add-bookmark">+ Add bookmark</button>
+            </section>
+
+            <section class="page" id="settings">
+                <div class="page-heading"><span class="eyebrow">CUSTOMIZATION</span><h1>Settings</h1><p>Poseidon Unlocked configuration.</p></div>
+                <div class="settings-card">
+                    <h3>About Poseidon Unlocked</h3>
+                    <p>Version 0.4.0</p>
+                    <p>A web workspace with an Express backend and SQLite bookmark storage.</p>
+                    <p class="settings-note">Website embedding still depends on each destination's security policy. The backend currently provides application APIs; it is not a general-purpose website proxy.</p>
+                </div>
+            </section>
+            <footer><span>POSEIDON UNLOCKED</span><span>Built for exploration.</span></footer>
+        </div>
+    </main>
+</div>
+<script src="js/app.js"></script>
+</body>
+</html>
