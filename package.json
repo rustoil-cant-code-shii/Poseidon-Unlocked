@@ -1,26 +1,36 @@
 {
-  "name": "poseidonunlocked",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "poseidon-unlocked",
+  "version": "0.6.0",
+  "private": true,
+  "type": "module",
+  "description": "Local Poseidon workspace with account login and a Scramjet web proxy.",
+  "main": "server/server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node server/server.js",
-    "dev": "nodemon server/server.js"
+    "start": "node --env-file-if-exists=.env server/server.js",
+    "dev": "nodemon --exec \"node --env-file-if-exists=.env\" server/server.js",
+    "test": "node --test"
   },
-  "keywords": [],
-  "type": "commonjs",
+  "engines": {
+    "node": ">=22"
+  },
   "dependencies": {
+    "@mercuryworkshop/epoxy-transport": "^3.0.2",
+    "@mercuryworkshop/proxy-transports": "^1.0.2",
+    "@mercuryworkshop/scramjet": "^2.1.0",
+    "@mercuryworkshop/wisp-js": "^0.5.3",
     "better-sqlite3": "^13.2.0",
     "express": "^5.3.0",
     "express-session": "^1.19.0",
-    "helmet": "^8.3.0",
-    "playwright": "^1.65.1"
+    "helmet": "^8.3.0"
   },
   "devDependencies": {
+    "minimatch": "^11.0.9",
     "nodemon": "^3.1.14"
   },
   "allowScripts": {
     "better-sqlite3@13.2.0": true
+  },
+  "overrides": {
+    "minimatch": "$minimatch"
   }
 }

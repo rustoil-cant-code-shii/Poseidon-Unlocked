@@ -1,53 +1,85 @@
-POSEIDON UNLOCKED v0.5.0 — LOCAL BROWSER ENGINE PROTOTYPE
-========================================================
+POSEIDON UNLOCKED 0.6.0
+=======================
 
-This adds a local Playwright-controlled Chromium browser to your existing
-Poseidon Unlocked Express app. It is a prototype, not yet a general-purpose
-browser or a Scramjet/Rammerhead replacement. The browser is deliberately
-restricted to the local test page for this first milestone.
+This is a LOCAL DEVELOPMENT BUILD with:
+- Username/password registration and login.
+- SQLite-backed user accounts and persistent sessions.
+- Per-account bookmarks.
+- A browser workspace with per-account isolated Playwright contexts.
+- A bundled local test website for testing screenshots, mouse, keyboard,
+  navigation, and tab behavior.
 
-1. Copy the included "server" and "public" folders into your existing
-   ~/Projects/PoseidonUnlocked folder, merging folders if prompted.
+IMPORTANT BROWSER LIMITATION
+----------------------------
+The browser engine intentionally loads ONLY the bundled local test site at
+http://127.0.0.1:<PORT>/test-site/. Requests to external websites are blocked.
+This package does not provide an unrestricted web proxy, school/work filter
+bypass, or public relay. External quick-access links open in your normal browser.
 
-2. From the project root, install Playwright:
+REQUIREMENTS
+------------
+- Node.js 22 or newer (Node 26 recommended).
+- npm.
+- Playwright Chromium and its Linux runtime libraries.
 
-   npm install playwright
+INSTALL
+-------
+1. Extract the ZIP.
+2. Open a terminal in the extracted PoseidonUnlocked directory.
+3. Install dependencies:
 
-3. Install Chromium for Playwright:
+   npm install
+
+4. Install the Playwright browser:
 
    npx playwright install chromium
 
-   On Linux, if Playwright reports missing system dependencies, run:
+   If Chromium reports missing Linux libraries on CachyOS/Arch, install the
+   dependencies listed by Playwright's error message or consult Playwright's
+   Linux installation documentation.
 
-   npx playwright install-deps chromium
+5. Create a local environment file and a strong session secret (Fish shell):
 
-4. Replace server/server.js with the included server/server.js file.
+   printf 'SESSION_SECRET=%s\nNODE_ENV=development\nPORT=3000\n' (openssl rand -hex 32) > .env
 
-5. Start Poseidon:
+6. Start Poseidon:
 
-   SESSION_SECRET="$(openssl rand -hex 32)" npm run dev
+   npm run dev
 
-6. Open:
+7. Open:
 
-   http://127.0.0.1:3000/test-site/
+   http://127.0.0.1:3000
 
-7. Test the engine API in another terminal:
+ACCOUNT NOTES
+-------------
+- Create an account from the Sign in menu.
+- Usernames: 3–24 letters, numbers, or underscores.
+- Passwords: 10–128 characters.
+- Passwords are hashed with Node.js scrypt; they are never stored as plaintext.
+- Accounts, bookmarks, and login sessions are stored in server/data/poseidon.db.
+- Use a unique password. Do not reuse an important password.
+- The old global bookmarks database is preserved as bookmarks_legacy if found,
+  but those unowned records are not shown to any account.
 
-   curl -X POST http://127.0.0.1:3000/api/browser/start
+DEVELOPMENT CHECKS
+------------------
+Run syntax checks:
 
-   Open the screenshot in a browser:
-   http://127.0.0.1:3000/api/browser/screenshot
+   node --check server/server.js
+   node --check server/session-store.js
+   node --check server/database.js
+   node --check server/routes/api.js
+   node --check server/routes/browser.js
+   node --check js/app.js
 
-   Check browser status:
-   curl http://127.0.0.1:3000/api/browser/status
+Run the test command:
 
-   Close the browser:
-   curl -X POST http://127.0.0.1:3000/api/browser/close
+   npm test
 
-IMPORTANT
-- This prototype binds the server to 127.0.0.1 (your own computer).
-- Navigation is restricted to the local test page.
-- Do not expose this development server to the public internet.
-- The next step after this passes is connecting the screenshot and input
-  endpoints to Poseidon's browser tab UI, then planning a properly secured,
-  authorized browsing architecture.
+SECURITY / DEPLOYMENT
+---------------------
+This package binds only to 127.0.0.1 and refuses NODE_ENV=production.
+Do not expose it to a LAN or the public internet. A public service would need
+a separately designed and independently reviewed deployment architecture,
+including HTTPS, secure cookie configuration, process isolation, abuse
+controls, resource quotas, monitoring, backups, and a safe browsing model.
