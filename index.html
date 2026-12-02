@@ -27,7 +27,7 @@
         <div class="nav-label secondary-label">PREFERENCES</div>
         <nav><button class="nav-item" data-page="settings"><span>⚙</span> Settings</button></nav>
         <div class="sidebar-footer">
-            <div class="status-dot"></div><span>POSEIDON ONLINE</span><small>v0.4.0</small>
+            <div class="status-dot"></div><span>POSEIDON ONLINE</span><small>v0.6.0</small>
         </div>
     </aside>
 
@@ -76,7 +76,7 @@
             </section>
 
             <section class="page" id="browser">
-                <div class="page-heading"><span class="eyebrow">WEB EXPERIENCE</span><h1>Browser</h1><p>A private, session-isolated local browser demo.</p></div>
+                <div class="page-heading"><span class="eyebrow">WEB EXPERIENCE</span><h1>Browser</h1><p>Browse the web right inside Poseidon.</p></div>
                 <div class="browser-tabbar" id="browser-tabs" aria-label="Browser tabs"></div>
                 <div class="browser-toolbar">
                     <button id="browser-back" title="Back" aria-label="Back" disabled>←</button>
@@ -102,8 +102,8 @@
                 <div class="browser-viewer" id="browser-viewer">
                     <div class="browser-welcome" id="browser-welcome">
                         <div class="browser-logo">P</div><h2>Welcome to Poseidon Browser.</h2>
-                        <p>This development build currently opens the bundled local test site only.</p>
-                        <p class="browser-note">The local browser demo is isolated from external websites. Open external destinations in your regular browser from the dashboard.</p>
+                        <p>Type a website address or a search term above to get started.</p>
+                        <p class="browser-note">Pages load through the Scramjet proxy. Some complex sites may not work perfectly.</p>
                     </div>
                     <div class="browser-error" id="browser-error" hidden>
                         <h2>Can't display this page here?</h2>
@@ -112,7 +112,7 @@
                     </div>
                     <div id="browser-frame-host" class="browser-frame-host"></div>
                 </div>
-                <p class="browser-disclaimer">External website navigation is disabled in this local development build.</p>
+                <p class="browser-disclaimer">Pages load through the Scramjet proxy. Some sites may not work perfectly.</p>
             </section>
 
             <section class="page" id="games">
@@ -131,8 +131,8 @@
                 <div class="settings-card">
                     <h3>About Poseidon Unlocked</h3>
                     <p>Version 0.6.0</p>
-                    <p>A local web workspace with SQLite accounts, private bookmarks, and an isolated browser demo.</p>
-                    <p class="settings-note">The browser is restricted to the bundled local test site. This build is not a general-purpose internet proxy and must not be exposed to the public internet.</p>
+                    <p>A local web workspace with SQLite accounts, private bookmarks, and a Scramjet-powered browser.</p>
+                    <p class="settings-note">This build runs locally and must not be exposed to the public internet.</p>
                 </div>
             </section>
             <footer><span>POSEIDON UNLOCKED</span><span>Built for exploration.</span></footer>
@@ -181,6 +181,9 @@
     </div>
 </dialog>
 
+<script src="/scramjet/scramjet.js"></script>
+<script src="/controller/controller.api.js"></script>
+<script type="module" src="js/proxy.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

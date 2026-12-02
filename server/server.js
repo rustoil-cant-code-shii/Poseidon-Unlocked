@@ -66,6 +66,12 @@ app.use("/api", apiRouter);
 // Serve Scramjet static distribution assets directly from node_modules
 app.use("/scramjet", express.static(path.join(rootDir, "node_modules/@mercuryworkshop/scramjet/dist")));
 
+// Serve Scramjet controller assets (controller.sw.js, controller.inject.js, controller.api.js)
+app.use("/controller", express.static(path.join(rootDir, "node_modules/@mercuryworkshop/scramjet-controller/dist")));
+
+// Serve the Epoxy transport (browser side of the Wisp connection)
+app.use("/epoxy", express.static(path.join(rootDir, "node_modules/@mercuryworkshop/epoxy-transport/dist")));
+
 // Serve static frontend assets from root
 app.use(express.static(rootDir, {
     etag: true,

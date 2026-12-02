@@ -1,4 +1,3 @@
-
 // ==========================================
 // Poseidon Unlocked — Main Application
 // ==========================================
@@ -40,6 +39,8 @@ const bookmarkButton = document.getElementById("browser-bookmark");
 const bookmarkList = document.getElementById("bookmark-list");
 const addBookmarkButton = document.getElementById("add-bookmark");
 
+const quickGrid = document.querySelector(".quick-grid");
+
 const authDialog = document.getElementById("auth-dialog");
 const authClose = document.getElementById("auth-close");
 const authForms = document.getElementById("auth-forms");
@@ -53,6 +54,60 @@ const registerForm = document.getElementById("register-form");
 
 const loginTab = document.getElementById("auth-show-login");
 const registerTab = document.getElementById("auth-show-register");
+
+// ------------------------------------------
+// Injected styles
+// ------------------------------------------
+
+// Keeps hidden tab iframes from showing as a blank white block,
+// and makes the viewer fill the screen in fullscreen mode.
+const poseidonStyles = document.createElement("style");
+
+poseidonStyles.textContent = `
+.browser-frame[hidden] {
+    display: none !important;
+}
+
+#browser-viewer:fullscreen {
+display: flex;
+flex-direction: column;
+width: 100vw;
+height: 100vh;
+margin: 0;
+border: 0;
+border-radius: 0;
+background: #0b1220;
+}
+
+#browser-viewer:fullscreen .browser-frame-host {
+flex: 1;
+width: 100%;
+height: 100%;
+}
+
+#browser-viewer:fullscreen .browser-frame {
+width: 100% !important;
+height: 100% !important;
+min-height: 0 !important;
+}
+`;
+
+document.head.appendChild(poseidonStyles);
+
+// ------------------------------------------
+// Fullscreen button (added next to the external-link button)
+// ------------------------------------------
+
+const fullscreenButton = document.createElement("button");
+
+fullscreenButton.id = "browser-fullscreen";
+fullscreenButton.type = "button";
+fullscreenButton.title = "Fullscreen";
+fullscreenButton.setAttribute("aria-label", "Fullscreen");
+fullscreenButton.textContent = "⛶";
+fullscreenButton.disabled = true;
+
+externalButton?.before(fullscreenButton);
 
 // ------------------------------------------
 // Application state
@@ -160,6 +215,219 @@ function resolveDestination(value) {
 }
 
 // ------------------------------------------
+// Scramjet proxy helpers
+// ------------------------------------------
+
+// proxy.js is a module and finishes starting after this file runs,
+// so we wait for it the first time a page is loaded.
+function whenProxyReady(timeoutMs = 15000) {
+    if (window.poseidonProxy) {
+        return Promise.resolve(window.poseidonProxy);
+    }
+
+    if (window.poseidonProxyError) {
+        return Promise.reject(window.poseidonProxyError);
+    }
+
+    return new Promise((resolve, reject) => {
+        function onReady() {
+            clearTimeout(timer);
+            resolve(window.poseidonProxy);
+        }
+
+        const timer = setTimeout(() => {
+            window.removeEventListener("poseidon-proxy-ready", onReady);
+
+            reject(
+                window.poseidonProxyError ||
+                new Error("The proxy took too long to start.")
+            );
+        }, timeoutMs);
+
+        window.addEventListener("poseidon-proxy-ready", onReady, {
+            once: true
+        });
+    });
+}
+
+// Turns the tab's iframe into a Scramjet frame (once), then loads the URL
+async function loadInTab(tab, url) {
+    const proxy = await whenProxyReady();
+
+    if (!tab.proxyFrame) {
+        tab.proxyFrame = proxy.createFrame(tab.frame);
+    }
+
+    tab.proxyFrame.go(url);
+}
+
+// ------------------------------------------
+// Quick access (most visited sites)
+// ------------------------------------------
+
+// Visit counts live in this browser's localStorage, not on the account.
+const VISITS_KEY = "poseidon.visits";
+const QUICK_ACCESS_LIMIT = 4;
+
+// Shown to fill empty slots until enough sites have been visited
+const defaultQuickSites = [
+    {
+        url: "https://www.google.com/",
+        name: "Google",
+        sub: "Search the web",
+        letter: "G",
+        cls: "google"
+    },
+{
+    url: "https://duckduckgo.com/",
+    name: "DuckDuckGo",
+    sub: "Private search",
+    letter: "D",
+    cls: "wiki"
+},
+{
+    url: "https://www.wikipedia.org/",
+    name: "Wikipedia",
+    sub: "Explore knowledge",
+    letter: "W",
+    cls: "wiki"
+},
+{
+    url: "https://www.khanacademy.org/",
+    name: "Khan Academy",
+    sub: "Learn something new",
+    letter: "K",
+    cls: "academy"
+}
+];
+
+function siteKey(url) {
+    try {
+        return new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+    } catch {
+        return null;
+    }
+}
+
+function loadVisits() {
+    try {
+        const raw = localStorage.getItem(VISITS_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+
+        return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? parsed
+        : {};
+    } catch {
+        return {};
+    }
+}
+
+function saveVisits(visits) {
+    try {
+        localStorage.setItem(VISITS_KEY, JSON.stringify(visits));
+    } catch {
+        // Storage can be unavailable or full; counting visits is optional.
+    }
+}
+
+function recordVisit(url) {
+    const key = siteKey(url);
+
+    if (!key) return;
+
+    const visits = loadVisits();
+    const entry = visits[key] || { count: 0 };
+
+    entry.count = (Number(entry.count) || 0) + 1;
+    entry.url = `${new URL(url).origin}/`;
+    entry.last = Date.now();
+
+    visits[key] = entry;
+
+    saveVisits(visits);
+    renderQuickAccess();
+}
+
+function renderQuickAccess() {
+    if (!quickGrid) return;
+
+    // Retitle the section heading that sits right above the grid
+    const heading = quickGrid.previousElementSibling;
+    const headingTitle = heading?.querySelector("h2");
+    const headingText = heading?.querySelector("p");
+
+    if (headingTitle) headingTitle.textContent = "Most visited";
+    if (headingText) headingText.textContent = "Your top sites, based on your browsing.";
+
+    const visits = loadVisits();
+
+    const top = Object.entries(visits)
+    .filter(([, entry]) =>
+    entry &&
+    typeof entry.url === "string" &&
+    siteKey(entry.url)
+    )
+    .sort((a, b) =>
+    ((b[1].count || 0) - (a[1].count || 0)) ||
+    ((b[1].last || 0) - (a[1].last || 0))
+    )
+    .slice(0, QUICK_ACCESS_LIMIT)
+    .map(([key, entry]) => ({
+        url: entry.url,
+        name: key,
+        sub: `${entry.count} ${entry.count === 1 ? "visit" : "visits"}`,
+        letter: key.charAt(0).toUpperCase(),
+                            cls: ""
+    }));
+
+    const shown = new Set(top.map(site => siteKey(site.url)));
+
+    for (const site of defaultQuickSites) {
+        if (top.length >= QUICK_ACCESS_LIMIT) break;
+
+        const key = siteKey(site.url);
+
+        if (!shown.has(key)) {
+            top.push(site);
+            shown.add(key);
+        }
+    }
+
+    quickGrid.replaceChildren();
+
+    top.forEach(site => {
+        const card = document.createElement("a");
+
+        card.className = "quick-card";
+        card.href = site.url;
+
+        const icon = document.createElement("div");
+
+        icon.className = site.cls ? `quick-icon ${site.cls}` : "quick-icon";
+        icon.textContent = site.letter;
+
+        const name = document.createElement("h3");
+
+        name.textContent = site.name;
+
+        const sub = document.createElement("p");
+
+        sub.textContent = site.sub;
+
+        card.append(icon, name, sub);
+
+        card.addEventListener("click", event => {
+            event.preventDefault();
+
+            showPage("browser");
+            navigateTo(site.url);
+        });
+
+        quickGrid.appendChild(card);
+    });
+}
+
+// ------------------------------------------
 // Page navigation
 // ------------------------------------------
 
@@ -236,6 +504,8 @@ function createBrowserTab(options = {}) {
     frame.title = "Website viewer";
     frame.referrerPolicy = "strict-origin-when-cross-origin";
     frame.loading = "eager";
+    frame.allow = "fullscreen";
+    frame.allowFullscreen = true;
     frame.src = "about:blank";
 
     frame.style.width = "100%";
@@ -250,6 +520,7 @@ function createBrowserTab(options = {}) {
     const tab = {
         id,
         frame,
+        proxyFrame: null,
         url: "",
         title: "New Tab",
         history: [],
@@ -275,10 +546,11 @@ function switchBrowserTab(id) {
     activeTabId = id;
     browserFrame = target.frame;
 
+    // Only the active tab with a page loaded should be visible
     browserTabs.forEach(tab => {
         const active = tab.id === id;
 
-        tab.frame.hidden = !active;
+        tab.frame.hidden = !(active && tab.url);
     });
 
     currentUrl = target.url;
@@ -409,6 +681,7 @@ function showBrowserWelcome() {
         tab.url = "";
         tab.title = "New Tab";
         tab.frame.src = "about:blank";
+        tab.frame.hidden = true;
     }
 
     currentUrl = "";
@@ -431,7 +704,9 @@ function showBrowserError(message) {
     setVisible(browserWelcome, false);
     setVisible(browserError, true);
 
-    const messageElement = $("#browser-error-message");
+    const messageElement =
+    $("#browser-error-message") ||
+    (browserError ? $("p", browserError) : null);
 
     if (messageElement) {
         messageElement.textContent = message;
@@ -464,7 +739,40 @@ function updateBrowserButtons() {
     if (externalButton) {
         externalButton.disabled = !currentUrl;
     }
+
+    fullscreenButton.disabled = !currentUrl;
 }
+
+// ------------------------------------------
+// Fullscreen
+// ------------------------------------------
+
+async function toggleFullscreen() {
+    if (!browserViewer) return;
+
+    try {
+        if (document.fullscreenElement) {
+            await document.exitFullscreen();
+        } else {
+            await browserViewer.requestFullscreen();
+        }
+    } catch (error) {
+        console.warn("Poseidon: fullscreen failed.", error);
+    }
+}
+
+fullscreenButton.addEventListener("click", toggleFullscreen);
+
+document.addEventListener("fullscreenchange", () => {
+    const active = document.fullscreenElement === browserViewer;
+
+    fullscreenButton.textContent = active ? "⤡" : "⛶";
+    fullscreenButton.title = active ? "Exit fullscreen" : "Fullscreen";
+    fullscreenButton.setAttribute(
+        "aria-label",
+        active ? "Exit fullscreen" : "Fullscreen"
+    );
+});
 
 // ------------------------------------------
 // Browser navigation
@@ -512,7 +820,15 @@ async function navigateTo(destination, options = {}) {
     setVisible(browserError, false);
 
     tab.frame.hidden = false;
-    tab.frame.src = normalized;
+
+    // Load through Scramjet instead of setting frame.src directly
+    loadInTab(tab, normalized).catch(error => {
+        console.error("Poseidon: could not load page through the proxy.", error);
+
+        showBrowserError(
+            "The proxy could not load this page. Check the console (F12) for details."
+        );
+    });
 
     browserViewer?.classList.add("has-page");
 
@@ -525,6 +841,9 @@ async function navigateTo(destination, options = {}) {
         });
 
         tab.historyIndex = tab.history.length - 1;
+
+        // Count this visit for the "Most visited" section
+        recordVisit(normalized);
     }
 
     updateBrowserButtons();
@@ -597,7 +916,9 @@ refreshButton?.addEventListener("click", () => {
 
     if (!tab || !tab.url) return;
 
-    tab.frame.src = tab.url;
+    loadInTab(tab, tab.url).catch(error => {
+        console.error("Poseidon: could not reload through the proxy.", error);
+    });
 });
 
 // Home
@@ -1105,6 +1426,7 @@ async function initializeApp() {
 
     showBrowserWelcome();
     showAuthTab("login");
+    renderQuickAccess();
 
     await checkServer();
     await refreshAuthState();
