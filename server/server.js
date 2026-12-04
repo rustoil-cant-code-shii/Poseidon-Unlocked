@@ -16,8 +16,12 @@ const rootDir = path.join(__dirname, "..");
 const app = express();
 const server = createServer(app);
 
+// PUBLIC_MODE=true turns on the settings needed to run on the internet.
+// Without it, the server only listens on this computer.
+const PUBLIC_MODE = process.env.PUBLIC_MODE === "true";
+
 const PORT = Number(process.env.PORT || 3000);
-const HOST = "127.0.0.1";
+const HOST = PUBLIC_MODE ? "0.0.0.0" : "127.0.0.1";
 
 if (!Number.isInteger(PORT) || PORT < 1024 || PORT > 65535) {
     throw new Error("PORT must be an integer between 1024 and 65535.");
@@ -28,11 +32,35 @@ if (!sessionSecret || sessionSecret.length < 32) {
     throw new Error("SESSION_SECRET must be set to at least 32 characters. See README-SETUP.txt.");
 }
 
-if (process.env.NODE_ENV === "production") {
+if (process.env.NODE_ENV === "production" && !PUBLIC_MODE) {
     throw new Error(
-        "This build is for local development only. Public deployment requires a separately reviewed security architecture."
+        "Set PUBLIC_MODE=true to run this build in production. Without it, this build is for local use only."
     );
 }
+
+// Behind a host's proxy (like Render), trust the first proxy so secure cookies work
+if (PUBLIC_MODE) {
+    app.set("trust proxy", 1);
+}
+
+// ------------------------------------------
+// Proxy (Wisp) limits
+// ------------------------------------------
+
+// Never let visitors reach this server's own network
+wisp.options.allow_private_ips = false;
+wisp.options.allow_loopback_ips = false;
+
+// Web traffic only, no UDP
+wisp.options.port_whitelist = [80, 443];
+wisp.options.allow_udp_streams = false;
+
+// Cap how many connections one visitor can open at once
+wisp.options.stream_limit_total = 300;
+
+// ------------------------------------------
+// Security headers and body parsing
+// ------------------------------------------
 
 app.disable("x-powered-by");
 app.use(helmet({
@@ -53,7 +81,7 @@ app.use(session({
     rolling: true,
     cookie: {
         httpOnly: true,
-        secure: false,
+        secure: PUBLIC_MODE,
         sameSite: "strict",
         path: "/",
         maxAge: 24 * 60 * 60 * 1000
@@ -72,11 +100,20 @@ app.use("/controller", express.static(path.join(rootDir, "node_modules/@mercuryw
 // Serve the Epoxy transport (browser side of the Wisp connection)
 app.use("/epoxy", express.static(path.join(rootDir, "node_modules/@mercuryworkshop/epoxy-transport/dist")));
 
-// Serve static frontend assets from root
-app.use(express.static(rootDir, {
-    etag: true,
-    maxAge: "1h"
-}));
+// Serve ONLY the folders the site needs. Everything else in the project
+// (server code, database, .env, package files) stays private.
+["css", "js", "public"].forEach(folder => {
+    app.use(`/${folder}`, express.static(path.join(rootDir, folder), {
+        etag: true,
+        maxAge: "1h",
+        dotfiles: "ignore"
+    }));
+});
+
+app.get("/sw.js", (req, res) => {
+    res.setHeader("Cache-Control", "no-cache");
+    res.sendFile(path.join(rootDir, "sw.js"));
+});
 
 app.get("/", (req, res) => {
     res.setHeader("Cache-Control", "no-store");
@@ -106,10 +143,10 @@ server.listen(PORT, HOST, () => {
     console.log("======================================");
     console.log("          POSEIDON UNLOCKED");
     console.log("======================================");
-    console.log(`Local app: http://${HOST}:${PORT}`);
+    console.log(`Listening on: ${HOST}:${PORT}`);
     console.log("Accounts: enabled");
     console.log("Proxy: Scramjet + Wisp client-side mode");
-    console.log("Network exposure: localhost only");
+    console.log(PUBLIC_MODE ? "Mode: PUBLIC" : "Network exposure: localhost only");
     console.log("======================================");
 });
 

@@ -1,27 +1,87 @@
 import express from "express";
 import crypto from "node:crypto";
+import { promisify } from "node:util";
 import db from "../database.js";
 
 const router = express.Router();
-const loginAttempts = new Map();
+const scrypt = promisify(crypto.scrypt);
+
 const SESSION_COOKIE = "poseidon.sid";
 const MAX_HISTORY_ENTRIES = 500;
 
-function passwordHash(password, salt = crypto.randomBytes(16).toString("hex")) {
-    const hash = crypto.scryptSync(password, salt, 64).toString("hex");
+// ------------------------------------------
+// Rate limits (kept in memory, per visitor IP)
+// ------------------------------------------
+
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const MAX_LOGIN_ATTEMPTS_PER_USER = 8;
+const MAX_LOGIN_ATTEMPTS_PER_IP = 60;
+
+const REGISTER_WINDOW_MS = 60 * 60 * 1000;
+const MAX_REGISTRATIONS_PER_IP = 20;
+
+const loginUserAttempts = new Map();
+const loginIpAttempts = new Map();
+const registerAttempts = new Map();
+
+function clientKey(req) {
+    return req.ip || req.socket.remoteAddress || "unknown";
+}
+
+function getAttemptState(map, key, windowMs) {
+    const now = Date.now();
+
+    let state = map.get(key);
+
+    if (!state || now - state.startedAt > windowMs) {
+        state = {
+            startedAt: now,
+            count: 0
+        };
+
+        map.set(key, state);
+    }
+
+    return state;
+}
+
+// Remove expired entries so the maps don't grow forever
+setInterval(() => {
+    const now = Date.now();
+
+    [
+        [loginUserAttempts, LOGIN_WINDOW_MS],
+        [loginIpAttempts, LOGIN_WINDOW_MS],
+        [registerAttempts, REGISTER_WINDOW_MS]
+    ].forEach(([map, windowMs]) => {
+        for (const [key, state] of map) {
+            if (now - state.startedAt > windowMs) {
+                map.delete(key);
+            }
+        }
+    });
+}, 10 * 60 * 1000).unref();
+
+// ------------------------------------------
+// Passwords
+// ------------------------------------------
+
+async function passwordHash(password, salt = crypto.randomBytes(16).toString("hex")) {
+    const hash = (await scrypt(password, salt, 64)).toString("hex");
+
     return `scrypt:${salt}:${hash}`;
 }
 
-function verifyPassword(password, stored) {
+async function verifyPassword(password, stored) {
     try {
-        const [algorithm, salt, expectedHex] = stored.split(":");
+        const [algorithm, salt, expectedHex] = String(stored).split(":");
 
         if (algorithm !== "scrypt" || !salt || !expectedHex) {
             return false;
         }
 
         const expected = Buffer.from(expectedHex, "hex");
-        const actual = crypto.scryptSync(password, salt, expected.length);
+        const actual = await scrypt(password, salt, expected.length);
 
         return expected.length === actual.length &&
         crypto.timingSafeEqual(expected, actual);
@@ -29,6 +89,20 @@ function verifyPassword(password, stored) {
         return false;
     }
 }
+
+// A throwaway hash, so login takes about the same time
+// whether or not the username exists
+let dummyHashPromise = null;
+
+function getDummyHash() {
+    dummyHashPromise ??= passwordHash("poseidon-dummy-password");
+
+    return dummyHashPromise;
+}
+
+// ------------------------------------------
+// Validation and helpers
+// ------------------------------------------
 
 function validUsername(value) {
     return typeof value === "string" &&
@@ -69,24 +143,6 @@ function sameOriginIfProvided(req, res, next) {
     }
 
     next();
-}
-
-function attemptState(req) {
-    const key = req.ip || req.socket.remoteAddress || "unknown";
-    const now = Date.now();
-
-    let state = loginAttempts.get(key);
-
-    if (!state || now - state.startedAt > 15 * 60 * 1000) {
-        state = {
-            startedAt: now,
-            count: 0
-        };
-
-        loginAttempts.set(key, state);
-    }
-
-    return { key, state };
 }
 
 function regenerateSession(req) {
@@ -132,17 +188,22 @@ function validateWebUrl(value) {
     }
 }
 
+// ------------------------------------------
 // Health
+// ------------------------------------------
+
 router.get("/health", (req, res) => {
     res.json({
-        status: "online",
+        status: "ok",
         application: "Poseidon Unlocked",
-        version: "0.6.0",
-        browserMode: "local-test-site"
+        version: "0.6.0"
     });
 });
 
+// ------------------------------------------
 // Authentication
+// ------------------------------------------
+
 router.get("/auth/me", (req, res) => {
     if (!req.session.userId) {
         return res.json({ authenticated: false });
@@ -181,11 +242,27 @@ router.post("/auth/register", sameOriginIfProvided, async (req, res) => {
         });
     }
 
+    const registerState = getAttemptState(
+        registerAttempts,
+        clientKey(req),
+                                          REGISTER_WINDOW_MS
+    );
+
+    if (registerState.count >= MAX_REGISTRATIONS_PER_IP) {
+        return res.status(429).json({
+            error: "Too many accounts created from this network. Try again later."
+        });
+    }
+
+    registerState.count++;
+
     try {
+        const hash = await passwordHash(password);
+
         const result = db.prepare(`
         INSERT INTO users (username, password_hash)
         VALUES (?, ?)
-        `).run(username, passwordHash(password));
+        `).run(username, hash);
 
         await regenerateSession(req);
 
@@ -218,15 +295,6 @@ router.post("/auth/register", sameOriginIfProvided, async (req, res) => {
 
 router.post("/auth/login", sameOriginIfProvided, async (req, res) => {
     const { username, password } = req.body || {};
-    const { key, state } = attemptState(req);
-
-    if (state.count >= 8) {
-        return res.status(429).json({
-            error: "Too many sign-in attempts. Wait 15 minutes and try again."
-        });
-    }
-
-    state.count++;
 
     if (
         typeof username !== "string" ||
@@ -239,13 +307,34 @@ router.post("/auth/login", sameOriginIfProvided, async (req, res) => {
         });
     }
 
+    const ip = clientKey(req);
+    const userKey = `${ip}|${username.toLowerCase()}`;
+
+    const ipState = getAttemptState(loginIpAttempts, ip, LOGIN_WINDOW_MS);
+    const userState = getAttemptState(loginUserAttempts, userKey, LOGIN_WINDOW_MS);
+
+    if (
+        userState.count >= MAX_LOGIN_ATTEMPTS_PER_USER ||
+        ipState.count >= MAX_LOGIN_ATTEMPTS_PER_IP
+    ) {
+        return res.status(429).json({
+            error: "Too many sign-in attempts. Wait 15 minutes and try again."
+        });
+    }
+
+    ipState.count++;
+    userState.count++;
+
     const user = db.prepare(`
     SELECT id, username, password_hash
     FROM users
     WHERE username = ?
     `).get(username);
 
-    if (!user || !verifyPassword(password, user.password_hash)) {
+    const storedHash = user ? user.password_hash : await getDummyHash();
+    const passwordOk = await verifyPassword(password, storedHash);
+
+    if (!user || !passwordOk) {
         return res.status(401).json({
             error: "Incorrect username or password."
         });
@@ -259,7 +348,9 @@ router.post("/auth/login", sameOriginIfProvided, async (req, res) => {
 
         await saveSession(req);
 
-        loginAttempts.delete(key);
+        // A successful sign-in shouldn't count against this network's limits
+        loginUserAttempts.delete(userKey);
+        ipState.count = Math.max(0, ipState.count - 1);
 
         res.json({
             authenticated: true,
@@ -292,7 +383,7 @@ router.post("/auth/logout", sameOriginIfProvided, (req, res) => {
         res.clearCookie(SESSION_COOKIE, {
             httpOnly: true,
             sameSite: "strict",
-            secure: process.env.NODE_ENV === "production",
+            secure: process.env.PUBLIC_MODE === "true",
             path: "/"
         });
 
@@ -300,7 +391,10 @@ router.post("/auth/logout", sameOriginIfProvided, (req, res) => {
     });
 });
 
+// ------------------------------------------
 // Bookmarks
+// ------------------------------------------
+
 router.get("/bookmarks", authRequired, (req, res) => {
     const bookmarks = db.prepare(`
     SELECT id, name, url, created_at
@@ -392,7 +486,10 @@ router.delete(
     }
 );
 
+// ------------------------------------------
 // Browsing history
+// ------------------------------------------
+
 router.get("/history", authRequired, (req, res) => {
     try {
         const history = db.prepare(`

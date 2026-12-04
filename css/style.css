@@ -59,10 +59,10 @@ button {
 .brand-icon, .browser-logo {
     display: grid;
     place-items: center;
-    background: linear-gradient(135deg, #36c8ed, #1676a7);
+    background: linear-gradient(135deg, var(--cyan), color-mix(in srgb, var(--cyan) 60%, #000));
     color: #061321;
     font-weight: 800;
-    box-shadow: 0 0 24px #35c8ed30;
+    box-shadow: 0 0 24px color-mix(in srgb, var(--cyan) 19%, transparent);
 }
 
 .brand-icon {
@@ -130,7 +130,7 @@ nav {
 
 .nav-item.active {
     color: var(--cyan);
-    background: #35c8ed13;
+    background: color-mix(in srgb, var(--cyan) 7%, transparent);
     box-shadow: inset 3px 0 var(--cyan);
 }
 
@@ -252,7 +252,7 @@ nav {
 .welcome-decoration {
     font-size: 65px;
     opacity: .8;
-    filter: drop-shadow(0 0 25px #35c8ed40);
+    filter: drop-shadow(0 0 25px color-mix(in srgb, var(--cyan) 25%, transparent));
 }
 
 .search-box {
@@ -268,7 +268,7 @@ nav {
 
 .search-box:focus-within {
     border-color: var(--cyan);
-    box-shadow: 0 0 0 3px #35c8ed12;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyan) 7%, transparent);
 }
 
 .search-icon {
@@ -350,7 +350,7 @@ nav {
 .quick-card:hover {
     transform: translateY(-4px);
     background: var(--surface-hover);
-    border-color: #35c8ed80;
+    border-color: color-mix(in srgb, var(--cyan) 50%, transparent);
 }
 
 .quick-icon {
@@ -383,7 +383,7 @@ nav {
 }
 
 .coming-soon {
-    background: linear-gradient(105deg, #132638, #111d2d);
+    background: linear-gradient(105deg, var(--surface), var(--sidebar));
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 22px;
@@ -410,7 +410,7 @@ nav {
 .coming-badge {
     margin-left: auto;
     color: var(--cyan);
-    background: #35c8ed12;
+    background: color-mix(in srgb, var(--cyan) 7%, transparent);
     padding: 7px 10px;
     border-radius: 6px;
     font-size: 9px;
@@ -789,7 +789,7 @@ footer {
     font-size: 39px;
     border-radius: 20px;
     margin-bottom: 22px;
-    box-shadow: 0 0 35px #35c8ed35;
+    box-shadow: 0 0 35px color-mix(in srgb, var(--cyan) 21%, transparent);
 }
 
 .browser-welcome h2 {
@@ -937,7 +937,7 @@ footer {
     margin-bottom: 22px;
     border-radius: 13px;
     color: #061321;
-    background: linear-gradient(135deg, #36c8ed, #1676a7);
+    background: linear-gradient(135deg, var(--cyan), color-mix(in srgb, var(--cyan) 60%, #000));
     font-size: 25px;
     font-weight: 800;
 }
@@ -1004,7 +1004,7 @@ footer {
 
 .auth-form input:focus {
     border-color: var(--cyan);
-    box-shadow: 0 0 0 3px #35c8ed18;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--cyan) 9%, transparent);
 }
 
 .auth-form small {
